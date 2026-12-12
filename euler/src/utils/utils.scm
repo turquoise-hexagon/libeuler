@@ -4,39 +4,39 @@
 
 (define-inline (check-positive-fixnum n loc)
   (when (fx< n 0)
-    (error loc "bad argument type - not a positive fixnum" n)
-    (exit 1)))
+    (error loc "bad argument type - not a positive fixnum" n)))
 
 (define-inline (check-positive-integer n loc)
   (when (negative? n)
-    (error loc "bad argument type - not a positive integer" n)
-    (exit 1)))
+    (error loc "bad argument type - not a positive integer" n)))
 
 (define-inline (fxclosed? a b c)
   (and (fx< a b)
        (fx< b c)))
 
 (define-inline (well-formed-list? l)
-  (if (and (list? l) (not (null? l)))
-    (let loop ((i l))
-      (if (list? i)
-        (let ((_ (length i)))
-          (if (= _ 0)
-            #f
-            (if ((list-of? list?) i)
-              (let ((_ (length (##sys#slot i 0))))
-                (if ((list-of?
-                       (lambda (i)
-                         (= _ (length i))))
-                     (##sys#slot i 1))
-                  ((list-of? loop) i)
-                  #f))
-              ((list-of?
-                 (lambda (i)
-                   (not (list? i))))
-               i))))
-        #t))
-    #f))
+  (let main ((l l))
+    (and (pair? l)
+         (let ((h (##sys#slot l 0)))
+           (if (list? h)
+             (let ((w (length h)))
+               (and (fx< 0 w)
+                    (let loop ((i l))
+                      (cond
+                        ((null? i) #t)
+                        ((pair? i)
+                         (and (list? (##sys#slot i 0))
+                              (main  (##sys#slot i 0))
+                              (loop  (##sys#slot i 1))
+                              (fx= w (length (##sys#slot i 0)))))
+                        (else #f)))))
+             (let loop ((i l))
+               (cond
+                 ((null? i) #t)
+                 ((pair? i)
+                  (and (not (list? (##sys#slot i 0)))
+                       (loop (##sys#slot i 1))))
+                 (else #f))))))))
 
 ;; ---
 ;; data types

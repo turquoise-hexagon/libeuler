@@ -43,18 +43,24 @@
             (loop t))
           (make-vector h))))))
 
+(define-inline (_array-indexes a)
+  (let ((i (##sys#slot a 2)))
+    (if i i
+      (let ((_ (_dimensions->indexes (##sys#slot a 3))))
+        (##sys#setslot a 2 _)
+        _))))
+
 (define-inline (_make-array d v)
-  (let*
-    ((c (_dimensions->content d v))
-     (i (_dimensions->indexes d)))
-    (##sys#make-structure 'euler#array c i d)))
+  (##sys#make-structure 'euler#array
+   (_dimensions->content d v)
+   #f
+   d))
 
 (define-inline (_list->array l)
-  (let*
-    ((c (_list->content    l))
-     (d (_list->dimensions l))
-     (i (_dimensions->indexes d)))
-    (##sys#make-structure 'euler#array c i d)))
+  (##sys#make-structure 'euler#array
+   (_list->content l)
+   #f
+   (_list->dimensions l)))
 
 (define-inline (_array->list a)
   (let loop ((i (##sys#slot a 1)))
@@ -71,7 +77,7 @@
 (define-inline (_array-copy a)
   (##sys#make-structure 'euler#array
     (_array-content-copy a)
-    (##sys#slot a 2)
+    (_array-indexes a)
     (##sys#slot a 3)))
 
 (define-inline (_array-ref a c)
@@ -130,6 +136,10 @@
   (unless (well-formed-list? l)
     (error 'list->array "bad argument type" l))
   (_list->array l))
+
+(define (array-indexes a)
+  (##sys#check-structure a 'euler#array 'array-indexes)
+  (_array-indexes a))
 
 (define (array->list a)
   (##sys#check-structure a 'euler#array 'array->list)
