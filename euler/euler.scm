@@ -93,9 +93,9 @@
 
   (include-relative "src/utils/utils.scm")
 
+  (include-relative "src/array.scm")
   (include-relative "src/digits.scm")
   (include-relative "src/fixnum.scm")
   (include-relative "src/list.scm")
-  (include-relative "src/array.scm") ;; depends on `range`
   (include-relative "src/maths.scm")
   (include-relative "src/queue.scm"))
