@@ -14,20 +14,6 @@
   (and (fx< a b)
        (fx< b c)))
 
-(define-inline (well-formed-list? l)
-  (let main ((l l))
-    (if (pair? l)
-      (let ((a (main (##sys#slot l 0))))
-        (and a
-          (let loop ((l (##sys#slot l 1)) (n 1))
-            (if (null? l)
-              (cons n a)
-              (if (pair? l)
-                (let ((b (main (##sys#slot l 0))))
-                  (and (equal? a b) (loop (##sys#slot l 1) (fx+ n 1))))
-                #f)))))
-      (if (null? l) #f '()))))
-
 ;; ---
 ;; data types
 ;; ---

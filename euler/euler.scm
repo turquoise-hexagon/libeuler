@@ -80,6 +80,7 @@
     (scheme case-lambda)
 
     (only (srfi 1)
+      length+
       xcons)
 
     (only (srfi 69)

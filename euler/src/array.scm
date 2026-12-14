@@ -50,8 +50,42 @@
    #f
    d))
 
+(define-inline (_dimensions l)
+  (let loop ((l l))
+    (if (pair? l)
+      (let ((n (length+ l)))
+        (and n
+          (let ((d (loop (##sys#slot l 0))))
+            (and d
+              (cons n d)))))
+      (if (null? l) #f '()))))
+
+(define-inline (_check-dimensions l d)
+  (let main ((l l) (d d))
+    (if (pair? l)
+      (let ((h (##sys#slot d 0)) (t (##sys#slot d 1)))
+        (let ((_ (null? t)))
+          (let loop ((l l) (h h))
+            (cond
+              ((null? l) (fx= h 0))
+              ((fx= h 0) #f)
+              ((not (pair? l)) #f)
+              (_  (let ((x (##sys#slot l 0)))
+                    (and (not (pair? x))
+                         (not (null? x))
+                         (loop (##sys#slot l 1) (fx- h 1)))))
+              (else (and (main (##sys#slot l 0) t)
+                         (loop (##sys#slot l 1) (fx- h 1))))))))
+      #f)))
+
+(define-inline (_well-formed-list? l)
+  (let ((d (_dimensions l)))
+    (and (pair? d)
+         (_check-dimensions l d)
+         d)))
+
 (define-inline (_list->array l)
-  (let ((d (well-formed-list? l)))
+  (let ((d (_well-formed-list? l)))
     (unless d (error 'list->array "bad argument type" l))
     (##sys#make-structure 'euler#array
      (_list->content l)
