@@ -18,12 +18,12 @@
       i)))
 
 (define-inline (_dimensions->indexes d)
-  (let loop ((d (reverse d)) (acc '(())))
-    (if (null? d)
+  (let loop ((l (reverse d)) (acc '(())))
+    (if (null? l)
       acc
       (let ((racc (reverse acc)))
-        (loop (##sys#slot d 1)
-          (let loop ((i (fx- (##sys#slot d 0) 1)) (acc '()))
+        (loop (##sys#slot l 1)
+          (let loop ((i (fx- (##sys#slot l 0) 1)) (acc '()))
             (if (fx< i 0)
               acc
               (loop (fx- i 1)
