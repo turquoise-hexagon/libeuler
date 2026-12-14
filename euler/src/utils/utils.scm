@@ -19,8 +19,8 @@
     (and (pair? l)
          (let ((h (##sys#slot l 0)))
            (if (list? h)
-             (let ((w (length h)))
-               (and (fx< 0 w)
+             (let ((_ (length h)))
+               (and (fx< 0 _)
                     (let loop ((i l))
                       (cond
                         ((null? i) #t)
@@ -28,7 +28,7 @@
                          (and (list? (##sys#slot i 0))
                               (main  (##sys#slot i 0))
                               (loop  (##sys#slot i 1))
-                              (fx= w (length (##sys#slot i 0)))))
+                              (fx= _ (length (##sys#slot i 0)))))
                         (else #f)))))
              (let loop ((i l))
                (cond
