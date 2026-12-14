@@ -7,7 +7,7 @@
    srfi-1
    srfi-69)
  (component-options
-   (csc-options "-v" "-O4" "-C" "-O3 -march=native"))
+   (csc-options "-v" "-O3" "-C" "-O3 -march=native"))
  (components
    (extension euler
      (source "euler/euler.scm")

@@ -1,3 +1,7 @@
+(declare
+  (standard-bindings)
+  (extended-bindings))
+
 (module euler
   (;; digits
    digitsum
