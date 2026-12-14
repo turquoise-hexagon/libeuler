@@ -24,12 +24,6 @@
         (_range 0 (fx- i 1) 1))
       l)))
 
-(define-inline (_list->dimensions l)
-  (let loop ((i l))
-    (if (list? i)
-      (cons (length i) (loop (##sys#slot i 0)))
-      '())))
-
 (define-inline (_dimensions->content d v)
   (let loop ((i d))
     (if (null? i)
@@ -57,10 +51,12 @@
    d))
 
 (define-inline (_list->array l)
-  (##sys#make-structure 'euler#array
-   (_list->content l)
-   #f
-   (_list->dimensions l)))
+  (let ((d (well-formed-list? l)))
+    (unless d (error 'list->array "bad argument type" l))
+    (##sys#make-structure 'euler#array
+     (_list->content l)
+     #f
+     d)))
 
 (define-inline (_array->list a)
   (let loop ((i (##sys#slot a 1)))
@@ -133,8 +129,6 @@
   (_make-array d v))
 
 (define (list->array l)
-  (unless (well-formed-list? l)
-    (error 'list->array "bad argument type" l))
   (_list->array l))
 
 (define (array-indexes a)

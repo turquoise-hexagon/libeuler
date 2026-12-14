@@ -16,27 +16,17 @@
 
 (define-inline (well-formed-list? l)
   (let main ((l l))
-    (and (pair? l)
-         (let ((h (##sys#slot l 0)))
-           (if (list? h)
-             (let ((_ (length h)))
-               (and (fx< 0 _)
-                    (let loop ((i l))
-                      (cond
-                        ((null? i) #t)
-                        ((pair? i)
-                         (and (list? (##sys#slot i 0))
-                              (main  (##sys#slot i 0))
-                              (loop  (##sys#slot i 1))
-                              (fx= _ (length (##sys#slot i 0)))))
-                        (else #f)))))
-             (let loop ((i l))
-               (cond
-                 ((null? i) #t)
-                 ((pair? i)
-                  (and (not (list? (##sys#slot i 0)))
-                       (loop (##sys#slot i 1))))
-                 (else #f))))))))
+    (if (pair? l)
+      (let ((a (main (##sys#slot l 0))))
+        (and a
+          (let loop ((l (##sys#slot l 1)) (n 1))
+            (if (null? l)
+              (cons n a)
+              (if (pair? l)
+                (let ((b (main (##sys#slot l 0))))
+                  (and (equal? a b) (loop (##sys#slot l 1) (fx+ n 1))))
+                #f)))))
+      (if (null? l) #f '()))))
 
 ;; ---
 ;; data types
