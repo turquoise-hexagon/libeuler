@@ -12,10 +12,16 @@
 ;; ---
 
 (define-inline (_list->content l)
-  (let loop ((i l))
-    (if (list? i)
-      (list->vector (map loop i))
-      i)))
+  (let main ((l l))
+    (if (not (pair? l))
+      l
+      (let ((t (make-vector (length l))))
+        (let loop ((l l) (i 0))
+          (if (pair? l)
+            (begin
+              (##sys#setslot t i (main (##sys#slot l 0)))
+              (loop (##sys#slot l 1) (fx+ i 1))
+             t)))))))
 
 (define-inline (_dimensions->indexes d)
   (let loop ((l (reverse d)) (acc '(())))
@@ -33,17 +39,19 @@
                     (loop (##sys#slot l 1) (cons (cons i (##sys#slot l 0)) acc))))))))))))
 
 (define-inline (_dimensions->content d v)
-  (let loop ((i d))
-    (if (null? i)
+  (let main ((d d))
+    (if (null? d)
       v
-      (let ((h (##sys#slot i 0))
-            (t (##sys#slot i 1)))
-        (unless (positive? h)
-          (error 'make-array "size is negative" h))
-        (map/vector
-          (lambda (_)
-            (loop t))
-          (make-vector h))))))
+      (let ((n (##sys#slot d 0)))
+        (unless (fx> n 0)
+          (error 'make-array "size is negative" n))
+        (let ((t (make-vector n)))
+          (let loop ((i 0))
+            (if (fx= i n)
+              t
+              (begin
+                (##sys#setslot t i (main (##sys#slot d 1)))
+                (loop (fx+ i 1))))))))))
 
 (define-inline (_array-indexes a)
   (let ((i (##sys#slot a 2)))
