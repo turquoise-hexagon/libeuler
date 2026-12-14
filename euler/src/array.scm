@@ -17,12 +17,20 @@
       (list->vector (map loop i))
       i)))
 
-(define-inline (_dimensions->indexes l)
-  (apply product
-    (map
-      (lambda (i)
-        (_range 0 (fx- i 1) 1))
-      l)))
+(define-inline (_dimensions->indexes d)
+  (let loop ((d (reverse d)) (acc '(())))
+    (if (null? d)
+      acc
+      (let ((racc (reverse acc)))
+        (loop (##sys#slot d 1)
+          (let loop ((i (fx- (##sys#slot d 0) 1)) (acc '()))
+            (if (fx< i 0)
+              acc
+              (loop (fx- i 1)
+                (let loop ((l racc) (acc acc))
+                  (if (null? l)
+                    acc
+                    (loop (##sys#slot l 1) (cons (cons i (##sys#slot l 0)) acc))))))))))))
 
 (define-inline (_dimensions->content d v)
   (let loop ((i d))
