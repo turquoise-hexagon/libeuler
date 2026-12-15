@@ -115,7 +115,7 @@
 (define-inline (_array-content-copy a)
   (let main ((t (##sys#slot a 1)))
     (if (vector? t)
-      (let* ((l (vector-length t)) (v (make-vector l)))
+      (let* ((l (##sys#size t)) (v (make-vector l)))
         (let loop ((i 0))
           (if (fx= i l)
             v
