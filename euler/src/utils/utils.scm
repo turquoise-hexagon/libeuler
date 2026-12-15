@@ -39,9 +39,6 @@
 ;; helpers
 ;; ---
 
-(define-inline (_modulo n m)
-  (if (< n m) n (modulo n m)))
-
 (define-inline (fxnth-root n k)
   (let loop ((h 1))
     (if (fx< (_fxexpt h k) n)
