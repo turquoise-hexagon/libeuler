@@ -100,13 +100,11 @@
          (_check-dimensions l d)
          d)))
 
-(define-inline (_list->array l)
-  (let ((d (_well-formed-list? l)))
-    (unless d (error 'list->array "bad argument type" l))
-    (##sys#make-structure 'euler#array
-     (_list->content l)
-     #f
-     d)))
+(define-inline (_list->array l d)
+  (##sys#make-structure 'euler#array
+    (_list->content l)
+    #f
+    d))
 
 (define-inline (_array->list a)
   (let loop ((i (##sys#slot a 1)))
@@ -190,7 +188,9 @@
   (_make-array d v))
 
 (define (list->array l)
-  (_list->array l))
+  (let ((d (_well-formed-list? l)))
+    (unless d (error 'list->array "bad argument type" l))
+    (_list->array l d)))
 
 (define (array-indexes a)
   (##sys#check-structure a 'euler#array 'array-indexes)
