@@ -147,16 +147,24 @@
 
 (define-inline (_array-set! a c i)
   (let loop ((acc (##sys#slot a 1)) (c c) (d (##sys#slot a 3)))
-    (let ((c (##sys#slot c 0)) (tc (##sys#slot c 1)) (d (##sys#slot d 0)) (td (##sys#slot d 1)))
-      (if (fxclosed? -1 c d)
-        (if (null? tc)
-          (if (null? td)
-            (##sys#setslot acc c i)
+    (let ((n (##sys#slot c 0)))
+      (cond
+        ((null? d)
+         (error 'array-set! "out of range" acc c))
+        ((fxclosed? -1 n (##sys#slot d 0))
+         (cond
+           ((null? (##sys#slot c 1))
+            (if (null? (##sys#slot d 1))
+                (##sys#setslot acc n i)
+                (error 'array-set! "out of range" acc c)))
+           ((null? (##sys#slot d 1))
             (error 'array-set! "out of range" acc c))
-          (if (null? td)
-            (error 'array-set! "out of range" acc c)
-            (loop (##sys#slot acc c) tc td)))
-        (error 'array-set! "out of range" acc c)))))
+           (else
+            (loop
+              (##sys#slot acc n)
+              (##sys#slot c 1)
+              (##sys#slot d 1)))))
+        (else (error 'array-set! "out of range" acc c))))))
 
 (define-inline (_array-exists? a c)
   (let loop ((c c) (d (##sys#slot a 3)))
