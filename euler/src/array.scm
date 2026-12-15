@@ -62,9 +62,9 @@
 
 (define-inline (_make-array d v)
   (##sys#make-structure 'euler#array
-   (_dimensions->content d v)
-   #f
-   d))
+    (_dimensions->content d v)
+    #f
+    d))
 
 (define-inline (_dimensions l)
   (let loop ((l l))
