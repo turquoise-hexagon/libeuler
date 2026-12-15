@@ -17,8 +17,8 @@
     (if (null? d)
       acc
       (let ((s (##sys#slot d 0)))
-        (unless (fx> s 0)
-          (error 'make-array "size is negative" s))
+        (unless (and (fixnum? s) (fx> s 0))
+          (error 'make-array "invalid size" s))
         (loop (##sys#slot d 1) (fx* acc s))))))
 
 (define-inline (_dimensions->strides d)
