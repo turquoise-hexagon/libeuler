@@ -170,7 +170,7 @@
   (let loop ((c c) (d (##sys#slot a 3)))
     (cond
       ((null? c) #t)
-      ((null? d) #t)
+      ((null? d) #f)
       ((fxclosed? -1
          (##sys#slot c 0)
          (##sys#slot d 0))
