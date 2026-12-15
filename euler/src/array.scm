@@ -5,53 +5,55 @@
 (define-record array
   content
   indexes
-  dimensions)
+  dimensions
+  strides)
 
 ;; ---
 ;; functions
 ;; ---
 
-(define-inline (_list->content l)
-  (let main ((l l))
-    (if (not (pair? l))
-      l
-      (let ((t (make-vector (length l))))
-        (let loop ((l l) (i 0))
-          (if (pair? l)
-            (begin
-              (##sys#setslot t i (main (##sys#slot l 0)))
-              (loop (##sys#slot l 1) (fx+ i 1))
-             t)))))))
+(define-inline (_dimensions->size d)
+  (let loop ((d d) (acc 1))
+    (if (null? d)
+      acc
+      (let ((s (##sys#slot d 0)))
+        (unless (fx> s 0)
+          (error 'make-array "size is negative" s))
+        (loop (##sys#slot d 1) (fx* acc s))))))
+
+(define-inline (_dimensions->strides d)
+  (let loop ((d (reverse d)) (s 1) (acc '()))
+    (if (null? d)
+      acc
+      (loop (##sys#slot d 1) (fx* s (##sys#slot d 0)) (cons s acc)))))
+
+(define-inline (_list->content l d)
+  (let ((acc (make-vector (_dimensions->size d))))
+    (let main ((l l) (d d) (i 0))
+      (if (null? d)
+        (begin
+          (##sys#setslot acc i l)
+          (fx+ i 1))
+        (let loop ((l l) (s (##sys#slot d 0)) (i i))
+          (if (fx= s 0)
+            i
+            (loop (##sys#slot l 1) (fx- s 1) (main (##sys#slot l 0) (##sys#slot d 1) i))))))
+    acc))
 
 (define-inline (_dimensions->indexes d)
-  (let loop ((l (reverse d)) (acc '(())))
-    (if (null? l)
+  (let loop ((d (reverse d)) (acc '(())))
+    (if (null? d)
       acc
       (let ((racc (reverse acc)))
-        (loop (##sys#slot l 1)
-          (let loop ((i (fx- (##sys#slot l 0) 1)) (acc '()))
+        (loop (##sys#slot d 1)
+          (let loop ((i (fx- (##sys#slot d 0) 1)) (acc '()))
             (if (fx< i 0)
               acc
               (loop (fx- i 1)
-                (let loop ((l racc) (acc acc))
-                  (if (null? l)
+                (let loop ((d racc) (acc acc))
+                  (if (null? d)
                     acc
-                    (loop (##sys#slot l 1) (cons (cons i (##sys#slot l 0)) acc))))))))))))
-
-(define-inline (_dimensions->content d v)
-  (let main ((d d))
-    (if (null? d)
-      v
-      (let ((n (##sys#slot d 0)))
-        (unless (fx> n 0)
-          (error 'make-array "size is negative" n))
-        (let ((t (make-vector n)))
-          (let loop ((i 0))
-            (if (fx= i n)
-              t
-              (begin
-                (##sys#setslot t i (main (##sys#slot d 1)))
-                (loop (fx+ i 1))))))))))
+                    (loop (##sys#slot d 1) (cons (cons i (##sys#slot d 0)) acc))))))))))))
 
 (define-inline (_array-indexes a)
   (let ((i (##sys#slot a 2)))
@@ -62,9 +64,8 @@
 
 (define-inline (_make-array d v)
   (##sys#make-structure 'euler#array
-    (_dimensions->content d v)
-    #f
-    d))
+    (make-vector (_dimensions->size d) v)
+    #f d (_dimensions->strides d)))
 
 (define-inline (_dimensions l)
   (let loop ((l l))
@@ -102,69 +103,100 @@
 
 (define-inline (_list->array l d)
   (##sys#make-structure 'euler#array
-    (_list->content l)
-    #f
-    d))
+    (_list->content l d)
+    #f d (_dimensions->strides d)))
 
 (define-inline (_array->list a)
-  (let loop ((i (##sys#slot a 1)))
-    (if (vector? i)
-      (map loop (vector->list i))
-      i)))
+  (let ((v (##sys#slot a 1)))
+    (let main ((d (##sys#slot a 3)) (s (##sys#slot a 4)) (off 0))
+      (if (null? d)
+        (##sys#slot v off)
+        (let loop ((i (fx- (##sys#slot d 0) 1)) (acc '()))
+          (if (fx< i 0)
+            acc
+            (loop (fx- i 1)
+              (cons
+                (main
+                  (##sys#slot d 1)
+                  (##sys#slot s 1)
+                  (fx+ off (fx* i (##sys#slot s 0))))
+                acc))))))))
 
 (define-inline (_array-content-copy a)
-  (let main ((t (##sys#slot a 1)))
-    (if (vector? t)
-      (let* ((l (##sys#size t)) (v (make-vector l)))
-        (let loop ((i 0))
-          (if (fx= i l)
-            v
-            (begin
-              (##sys#setslot v i (main (##sys#slot t i)))
-              (loop (fx+ i 1))))))
-      t)))
+  (let* ((v (##sys#slot a 1))
+         (s (##sys#size v))
+         (acc (make-vector s)))
+    (let loop ((i 0))
+      (if (fx= i s)
+        acc
+        (begin
+          (##sys#setslot acc i (##sys#slot v i))
+          (loop (fx+ i 1)))))))
 
 (define-inline (_array-copy a)
   (##sys#make-structure 'euler#array
     (_array-content-copy a)
     (_array-indexes a)
-    (##sys#slot a 3)))
+    (##sys#slot a 3)
+    (##sys#slot a 4)))
+
+(define-inline (_array-slice v off d s)
+  (let main ((v v) (off off) (d d) (s s))
+    (if (null? d)
+      (##sys#slot v off)
+      (let loop ((i (fx- (##sys#slot d 0) 1)) (acc '()))
+        (if (fx< i 0)
+          (list->vector acc)
+          (loop (fx- i 1)
+            (cons
+              (main v
+                (fx+ off (fx* i (##sys#slot s 0)))
+                (##sys#slot d 1)
+                (##sys#slot s 1))
+              acc)))))))
 
 (define-inline (_array-ref a c)
-  (let loop ((acc (##sys#slot a 1)) (c c) (d (##sys#slot a 3)))
-    (cond
-     ((null? c) acc)
-     ((null? d)
-      (error 'array-ref "out of range" acc c))
-     ((fxclosed? -1
-        (##sys#slot c 0)
-        (##sys#slot d 0))
-      (loop
-        (##sys#slot acc (##sys#slot c 0))
-        (##sys#slot c 1)
-        (##sys#slot d 1)))
-     (else (error 'array-ref "out of range" acc c)))))
+  (let ((v (##sys#slot a 1)))
+    (let loop ((off 0) (c c) (d (##sys#slot a 3)) (s (##sys#slot a 4)))
+      (cond
+        ((null? c)
+         (if (null? d)
+           (##sys#slot v off)
+           (_array-slice v off d s)))
+        ((null? d)
+         (error 'array-ref "out of range" c d))
+        ((fxclosed? -1
+           (##sys#slot c 0)
+           (##sys#slot d 0))
+         (loop (fx+ off (fx* (##sys#slot c 0) (##sys#slot s 0)))
+               (##sys#slot c 1)
+               (##sys#slot d 1)
+               (##sys#slot s 1)))
+        (else (error 'array-ref "out of range" c d))))))
 
 (define-inline (_array-set! a c i)
-  (let loop ((acc (##sys#slot a 1)) (c c) (d (##sys#slot a 3)))
-    (let ((n (##sys#slot c 0)))
+  (let ((v (##sys#slot a 1)))
+    (let loop ((off 0) (c c) (d (##sys#slot a 3)) (s (##sys#slot a 4)))
       (cond
         ((null? d)
-         (error 'array-set! "out of range" acc c))
-        ((fxclosed? -1 n (##sys#slot d 0))
+         (error 'array-set! "out of range" c d))
+        ((fxclosed? -1
+           (##sys#slot c 0)
+           (##sys#slot d 0))
          (cond
            ((null? (##sys#slot c 1))
             (if (null? (##sys#slot d 1))
-                (##sys#setslot acc n i)
-                (error 'array-set! "out of range" acc c)))
+              (##sys#setslot v (fx+ off (fx* (##sys#slot c 0) (##sys#slot s 0))) i)
+              (error 'array-set! "out of range" c d)))
            ((null? (##sys#slot d 1))
-            (error 'array-set! "out of range" acc c))
+            (error 'array-set! "out of range" c d))
            (else
             (loop
-              (##sys#slot acc n)
+              (fx+ off (fx* (##sys#slot c 0) (##sys#slot s 0)))
               (##sys#slot c 1)
-              (##sys#slot d 1)))))
-        (else (error 'array-set! "out of range" acc c))))))
+              (##sys#slot d 1)
+              (##sys#slot s 1)))))
+        (else (error 'array-set! "out of range" c d))))))
 
 (define-inline (_array-exists? a c)
   (let loop ((c c) (d (##sys#slot a 3)))
@@ -187,7 +219,7 @@
   (lambda (a p)
     (let ((_ (_array->list a)))
       (##sys#print "@" #f p)
-      (##sys#print  _  #f p))))
+      (##sys#print _ #f p))))
 
 ;; ---
 ;; wrappers
