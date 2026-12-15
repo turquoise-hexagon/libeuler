@@ -115,10 +115,16 @@
       i)))
 
 (define-inline (_array-content-copy a)
-  (let loop ((i (##sys#slot a 1)))
-    (if (vector? i)
-      (map/vector loop i)
-      i)))
+  (let main ((t (##sys#slot a 1)))
+    (if (vector? t)
+      (let* ((l (vector-length t)) (v (make-vector l)))
+        (let loop ((i 0))
+          (if (fx= i l)
+            v
+            (begin
+              (##sys#setslot v i (main (##sys#slot t i)))
+              (loop (fx+ i 1))))))
+      t)))
 
 (define-inline (_array-copy a)
   (##sys#make-structure 'euler#array

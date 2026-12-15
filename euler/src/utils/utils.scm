@@ -42,15 +42,6 @@
 (define-inline (_modulo n m)
   (if (< n m) n (modulo n m)))
 
-(define-inline (map/vector f v)
-  (let* ((l (##sys#size v)) (t (make-vector l)))
-    (let loop ((i 0))
-      (if (fx= i l)
-        t
-        (begin
-          (##sys#setslot t i (f (##sys#slot v i)))
-          (loop (fx+ i 1)))))))
-
 (define-inline (fxnth-root n k)
   (let loop ((h 1))
     (if (fx< (_fxexpt h k) n)
