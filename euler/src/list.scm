@@ -106,12 +106,14 @@
            (loop (##sys#slot l 1) t))))))))
 
 (define-inline (_permutations l)
-  (let f ((j '()) (k (reverse l)) (l '()))
-    (if (null? k)
-      (cons (reverse j) l)
-      (let g ((a '()) (b k) (c l))
+  (let main ((i '()) (j (reverse l)) (k '()))
+    (if (null? j)
+      (cons (reverse i) k)
+      (let loop ((a '()) (b j) (c k))
         (if (pair? b)
-          (g (cons (##sys#slot b 0) a) (##sys#slot b 1) (f (cons (##sys#slot b 0) j) (foldl xcons (##sys#slot b 1) a) c))
+          (let ((m (##sys#slot b 0))
+                (n (##sys#slot b 1)))
+            (loop (cons m a) n (main (cons m i) (do ((a a (##sys#slot a 1)) (n n (cons (##sys#slot a 0) n))) ((null? a) n)) c)))
           c)))))
 
 ;; ---
