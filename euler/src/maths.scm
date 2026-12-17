@@ -84,10 +84,9 @@
               (##sys#slot ln 1)
               (+ acc (* a m i)))))))))
 
-(define-inline (_modulo n m)
-  (if (< n m) n (modulo n m)))
-
 (define-inline (_modular-expt b e m)
+  (define (_modulo n m)
+    (if (< n m) n (modulo n m)))
   (let loop ((b (modulo b m)) (e e) (acc 1))
     (cond
       ((zero? e) acc)
