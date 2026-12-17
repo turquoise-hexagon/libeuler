@@ -76,16 +76,15 @@
 
   (import
     (scheme)
+    (scheme case-lambda)
     (chicken base)
     (chicken bitwise)
     (chicken bytevector)
     (chicken fixnum)
     (chicken foreign)
-    (scheme case-lambda)
 
     (only (srfi 1)
-      length+
-      xcons)
+      length+)
 
     (only (srfi 69)
       hash-table-exists?
