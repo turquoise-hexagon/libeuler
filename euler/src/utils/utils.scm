@@ -29,11 +29,11 @@
 
 (define bitset-ref
   (foreign-lambda* bool ((blob c) (size_t i))
-    "C_return(c[i / 8] & 1 << i % 8);"))
+    "C_return(c[i >> 3] & 1 << (i & 7));"))
 
 (define bitset-set!
   (foreign-lambda* void ((blob c) (size_t i) (bool v))
-    "v ? (c[i / 8] |= 1 << i % 8) : (c[i / 8] &= ~(1 << i % 8));"))
+    "v ? (c[i >> 3] |= 1 << (i & 7)) : (c[i >> 3] &= ~(1 << (i & 7)));"))
 
 ;; ---
 ;; helpers
