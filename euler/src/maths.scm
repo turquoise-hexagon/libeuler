@@ -2,11 +2,12 @@
 ;; globals
 ;; ---
 
-(define-constant _prime-pi-limit
-  #e5e6)
+(define-constant _prime-pi-primes-limit #e1e7)
 
-(define _prime-pi-primes
-  #f)
+(define _prime-pi-init-flag #f)
+
+(define _prime-pi-primes)
+(define _prime-pi-pis)
 
 ;; ---
 ;; functions
@@ -118,50 +119,71 @@
                    (if (bitset-ref mem i) (cons t l) l))
              (reverse l))))))))
 
-(define-inline (_pi n)
-  (if (fx< _prime-pi-limit n)
-    (main n)
-    (let loop ((l 1) (h (fx- (##sys#size _prime-pi-primes) 1)))
-      (let ((m (fx/ (fx+ l h) 2)))
-        (cond
-          ((fx< h l) m)
-          ((fx< n (##sys#slot _prime-pi-primes m)) (loop l (fx- m 1)))
-          ((fx< (##sys#slot _prime-pi-primes m) n) (loop (fx+ m 1) h))
-          (else m))))))
+(define-inline (_prime-pi-init!)
+  (let*
+    ((acc/1 (list->vector (cons 0 (_primes _prime-pi-primes-limit))))
+     (n (##sys#size acc/1)) (l (fx+ (fx/ (fx- _prime-pi-primes-limit 1) 2) 1))
+     (acc/2 (make-vector l)))
+    (##sys#setslot acc/2 0 0)
+    (let main ((k 1) (i 1) (c 0))
+      (when (fx< k l)
+        (let ((_ (fx+ (fx+ k k) 1)))
+          (let loop ((i i) (c c))
+            (if (and (fx< i n) (fx<= (##sys#slot acc/1 i) _))
+              (loop (fx+ i 1) (fx+ c 1))
+              (begin
+                (##sys#setslot acc/2 k c)
+                (main (fx+ k 1) i c)))))))
+    (set! _prime-pi-primes acc/1)
+    (set! _prime-pi-pis    acc/2)
+    (set! _prime-pi-init-flag #t)))
 
-(define _phi
-  (let ((c (make-hash-table)))
+(define-inline (_prime-pi-1 n)
+  (##sys#slot _prime-pi-pis (fx/ (fx- n 1) 2)))
+
+(define _prime-pi-phi
+  (let ((cache (make-hash-table #:size _prime-pi-primes-limit)))
     (lambda (x a)
-      (let ((i (let ((_ (fx+ x a)))
-                 (fx+ (fx/ (fx* _ (fx+ _ 1)) 2) a))))
-        (or (hash-table-ref/default c i #f)
-          (let ((r (if (fx= a 1)
-                     (fx/ (fx+ x 1) 2)
-                     (let ((_ (fx- a 1)))
-                       (fx- (_phi x _) (_phi (fx/ x (##sys#slot _prime-pi-primes a)) _))))))
-            (hash-table-set! c i r)
-            r))))))
+      (cond
+        ((fx= a 0) x)
+        ((fx>= a (_prime-pi-1 (_fxsqrt x)))
+         (let ((_ (fx- (_prime-pi-1 x) a)))
+           (if (fx< _ 0) 1
+             (fx+ _ 1))))
+        (else
+         (let ((id (fx+ (fx* x 512) a)))
+           (or (hash-table-ref/default cache id #f)
+             (let* ((_ (fx- a 1)) (acc (fx- (_prime-pi-phi x _) (_prime-pi-phi (fx/ x (##sys#slot _prime-pi-primes a)) _))))
+               (hash-table-set! cache id acc)
+               acc))))))))
 
-(define-inline (_prime-pi n)
-  (unless _prime-pi-primes
-    (set! _prime-pi-primes (list->vector (cons -1 (_primes _prime-pi-limit)))))
-  (let main ((n n))
-    (if (fx< n _prime-pi-limit)
-      (_pi n)
-      (let
-        ((a (_pi (fxnth-root n 4)))
-         (b (_pi (_fxsqrt n)))
-         (c (_pi (fxnth-root n 3))))
-        (let loop ((i (fx+ a 1)) (s (fx+ (_phi n a) (fx/ (fx* (fx- (fx+ b a) 2) (fx+ (fx- b a) 1)) 2))))
-          (if (fx< b i)
-            s
-            (let* ((t (fx/ n (##sys#slot _prime-pi-primes i))) (l (_pi (_fxsqrt t))) (s (fx- s (_pi t))))
-              (if (fx< c i)
-                (loop (fx+ i 1) s)
-                (let subloop ((j i) (s s))
-                  (if (fx< l j)
-                    (loop (fx+ i 1) s)
-                    (subloop (fx+ j 1) (fx+ (fx- s (_pi (fx/ t (##sys#slot _prime-pi-primes j)))) (fx- j 1)))))))))))))
+(define-inline (_prime-pi-2 x)
+  (let ((a (_prime-pi-1 (fxnth-root x 4)))
+        (b (_prime-pi-1 (_fxsqrt x)))
+        (c (_prime-pi-1 (fxnth-root x 3))))
+    (let main ((i (fx+ a 1)) (s (fx+ (_prime-pi-phi x a) (fx/ (fx* (fx- (fx+ b a) 2) (fx+ (fx- b a) 1)) 2))))
+      (if (fx< b i) s
+        (let*
+          ((t (fx/ x (##sys#slot _prime-pi-primes i)))
+           (l (_prime-pi-1 (_fxsqrt t)))
+           (s (fx- s (_prime-pi t))))
+          (if (fx< c i)
+            (main (fx+ i 1) s)
+            (let loop ((j i) (s s))
+              (if (fx< l j)
+                (main (fx+ i 1) s)
+                (loop (fx+ j 1) (fx+ (fx- s (_prime-pi-1 (fx/ t (##sys#slot _prime-pi-primes j)))) (fx- j 1)))))))))))
+
+(define (_prime-pi n)
+  (unless _prime-pi-init-flag
+    (_prime-pi-init!))
+  (cond
+    ((fx< n 2) 0)
+    ((fx= n 2) 1)
+    ((fx<= n _prime-pi-primes-limit)
+     (_prime-pi-1 n))
+    (else
+     (_prime-pi-2 n))))
 
 (define-inline (_discrete-log b n m)
   (let ((b (modulo b m))
