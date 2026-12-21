@@ -10,6 +10,7 @@
 (define-constant _prime-primes-limit 100)
 (define _prime-init-flag #f)
 (define _prime-primes)
+(define _prime-primes-length)
 
 ;; ---
 ;; functions
@@ -239,21 +240,22 @@
 
 (define-inline (_prime? n)
   (unless _prime-init-flag
-    (set! _prime-primes (_primes _prime-primes-limit))
+    (set! _prime-primes (list->vector (_primes _prime-primes-limit)))
+    (set! _prime-primes-length (##sys#size _prime-primes))
     (set! _prime-init-flag #t))
   (cond
     ((< n 2)   #f)
     ((= n 2)   #t)
     ((even? n) #f)
     (else
-     (let loop ((lst _prime-primes))
-       (if (null? lst)
+     (let loop ((i 0))
+       (if (fx= i _prime-primes-length)
          (_prime-miller-rabin? n (_prime-miller-rabin-bases n))
-         (let ((p (##sys#slot lst 0)))
+         (let ((p (##sys#slot _prime-primes i)))
            (cond
              ((> (* p p) n) #t)
              ((zero? (modulo n p)) #f)
-             (else (loop (##sys#slot lst 1))))))))))
+             (else (loop (fx+ i 1))))))))))
 
 (define-inline (_factor n)
   (cond
