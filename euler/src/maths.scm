@@ -10,6 +10,7 @@
 (define-constant _prime-primes-limit 100)
 (define _prime-init-flag #f)
 (define _prime-primes)
+
 ;; ---
 ;; functions
 ;; ---
