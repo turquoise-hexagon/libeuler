@@ -3,12 +3,13 @@
 ;; ---
 
 (define-constant _prime-pi-primes-limit #e1e7)
-
 (define _prime-pi-init-flag #f)
-
 (define _prime-pi-primes)
 (define _prime-pi-pis)
 
+(define-constant _prime-primes-limit 100)
+(define _prime-init-flag #f)
+(define _prime-primes)
 ;; ---
 ;; functions
 ;; ---
@@ -207,15 +208,16 @@
                => (lambda (t) (+ t (* i l))))
               (else (loop (+ i 1) (modulo (* t v) m))))))))))
 
-(define-inline (_miller-rabin-bases n)
+(define-inline (_prime-miller-rabin-bases n)
   (cond
+    ((< n 1373653)         '(2 3))
     ((< n 25326001)        '(2 3 5))
     ((< n 3215031751)      '(2 3 5 7))
     ((< n 4759123141)      '(2 7 61))
     ((< n 341550071728321) '(2 3 5 7 11 13 17))
     (else                  '(2 325 9375 28178 450775 9780504 1795265022))))
 
-(define-inline (_miller-rabin-prime? n bases)
+(define-inline (_prime-miller-rabin? n bases)
   (let ((n-1 (- n 1)))
     (let loop ((d n-1) (s 0))
       (if (even? d)
@@ -229,17 +231,28 @@
                 (let sq ((k (- s 1)) (x x))
                   (if (zero? k) #f
                     (let ((x^2 (modulo (* x x) n)))
-                      (cond ((= x^2 1) #f)
-                            ((= x^2 n-1) (subloop (##sys#slot bases 1)))
-                            (else (sq (- k 1) x^2))))))))))))))
+                      (cond
+                        ((= x^2 1) #f)
+                        ((= x^2 n-1) (subloop (##sys#slot bases 1)))
+                        (else (sq (- k 1) x^2))))))))))))))
 
 (define-inline (_prime? n)
+  (unless _prime-init-flag
+    (set! _prime-primes (_primes _prime-primes-limit))
+    (set! _prime-init-flag #t))
   (cond
     ((< n 2)   #f)
     ((= n 2)   #t)
     ((even? n) #f)
-    ((< n 6)   #t)
-    (else (_miller-rabin-prime? n (_miller-rabin-bases n)))))
+    (else
+     (let loop ((lst _prime-primes))
+       (if (null? lst)
+         (_prime-miller-rabin? n (_prime-miller-rabin-bases n))
+         (let ((p (##sys#slot lst 0)))
+           (cond
+             ((> (* p p) n) #t)
+             ((zero? (modulo n p)) #f)
+             (else (loop (##sys#slot lst 1))))))))))
 
 (define-inline (_factor n)
   (cond
