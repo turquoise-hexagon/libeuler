@@ -281,6 +281,9 @@
               (loop-3 (- l 1) (f i)))))))))
 
 (define-inline (_factor n)
+  (unless _factors-primes-init-flag
+    (set! _factors-primes (_primes _factors-primes-limit))
+    (set! _factors-primes-init-flag #t))
   (if (< n 2) #f
     (let main ((n n))
       (let loop ((lst _factors-primes))
@@ -296,9 +299,6 @@
               (else (loop (##sys#slot lst 1))))))))))
 
 (define-inline (_factors n)
-  (unless _factors-primes-init-flag
-    (set! _factors-primes (_primes _factors-primes-limit))
-    (set! _factors-primes-init-flag #t))
   (let main ((n n) (acc '()))
     (if (< n 2)
       (reverse acc)
