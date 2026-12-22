@@ -159,7 +159,7 @@
      (test '(1000003 1000033 1000037 1000039 1000081 1000099) (filter prime? (iota 100 #e1e6))))
 
    (test-group "factors"
-     (test '(6857 1471 839 71) (factors 600851475143)))
+     (test '(71 839 6857 1471) (factors 600851475143)))
 
    (test-group "divisors"
      (test '(2 1 1234 617) (divisors 1234))

@@ -1,6 +1,6 @@
-(declare
-  (standard-bindings)
-  (extended-bindings))
+; (declare
+;   (standard-bindings)
+;   (extended-bindings))
 
 (module euler
   (;; digits

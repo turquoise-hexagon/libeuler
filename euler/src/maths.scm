@@ -11,6 +11,10 @@
 (define _prime-init-flag #f)
 (define _prime-primes)
 
+(define-constant _factors-primes-limit 1000)
+(define _factors-primes-init-flag #f)
+(define _factors-primes)
+
 ;; ---
 ;; functions
 ;; ---
@@ -255,36 +259,54 @@
              ((zero? (modulo n p)) #f)
              (else (loop (##sys#slot lst 1))))))))))
 
+(define-inline (_factors-rho n)
+  (let loop-1 ((c 1))
+    (let ((f (lambda (x) (modulo (+ (* x x) c) n))))
+      (let loop-2 ((i 2) (s 1) (p 1))
+        (let ((x i))
+          (let loop-3 ((l s) (i i))
+            (if (zero? l)
+              (let loop-4 ((t 0) (i i) (p p))
+                (if (>= t s)
+                  (loop-2 i (* 2 s) p)
+                  (let loop-5 ((l (min 100 (- s t))) (i i) (p p))
+                    (if (zero? l)
+                      (let ((d (gcd p n)))
+                        (cond
+                          ((= d 1) (loop-4 (+ t 100) i p))
+                          ((= d n) (loop-1 (+ c 1)))
+                          (else d)))
+                      (let ((i (f i)))
+                        (loop-5 (- l 1) i (modulo (* p (- x i)) n)))))))
+              (loop-3 (- l 1) (f i)))))))))
+
 (define-inline (_factor n)
-  (cond
-    ((< n 2) #f)
-    ((even? n) 2)
-    ((prime? n) n)
-    (else
-     (let main ((n n) (c 1))
-       (let ((f (lambda (x) (modulo (+ (* x x) c) n))))
-         (let loop ((t 2) (h 2) (d 1))
-           (cond
-             ((= d 1)
-              (let* ((t (f t))
-                     (h (f h))
-                     (h (f h))
-                     (d (gcd (- t h) n)))
-                (loop t h d)))
-             ((= d n) (main n (+ c 1)))
-             ((_prime? d) d)
-             (else    (main d (+ c 1))))))))))
+  (if (< n 2) #f
+    (let main ((n n))
+      (let loop ((lst _factors-primes))
+        (if (null? lst)
+          (if (_prime? n) n
+            (let ((d (_factors-rho n)))
+              (if (_prime? d) d
+                (main d))))
+          (let ((p (##sys#slot lst 0)))
+            (cond
+              ((> (* p p) n) n)
+              ((zero? (modulo n p)) p)
+              (else (loop (##sys#slot lst 1))))))))))
 
 (define-inline (_factors n)
-  (let loop ((n n) (acc '()))
-    (let ((_ (_factor n)))
-      (if _
-        (do ((n (quotient n _)
-                (quotient n _))
-             (acc (cons _ acc)
-                  (cons _ acc)))
-          ((positive? (modulo n _)) (loop n acc)))
-        acc))))
+  (unless _factors-primes-init-flag
+    (set! _factors-primes (_primes _factors-primes-limit))
+    (set! _factors-primes-init-flag #t))
+  (let main ((n n) (acc '()))
+    (if (< n 2)
+      (reverse acc)
+      (let ((p (_factor n)))
+        (let loop ((n n) (acc acc))
+          (if (zero? (modulo n p))
+            (loop (quotient n p) (cons p acc))
+            (main n acc)))))))
 
 (define-inline (_divisors n)
   (if (zero? n)
