@@ -4,6 +4,7 @@
 
 (define-constant _prime-pi-primes-limit #e1e7)
 (define _prime-pi-init-flag #f)
+(define _prime-pi-cache)
 (define _prime-pi-primes)
 (define _prime-pi-pis)
 
@@ -140,6 +141,7 @@
               (begin
                 (##sys#setslot acc/2 k c)
                 (main (fx+ k 1) i c)))))))
+    (set! _prime-pi-cache (make-hash-table #:size _prime-pi-primes-limit))
     (set! _prime-pi-primes acc/1)
     (set! _prime-pi-pis    acc/2)
     (set! _prime-pi-init-flag #t)))
@@ -147,21 +149,20 @@
 (define-inline (_prime-pi-1 n)
   (##sys#slot _prime-pi-pis (fx/ (fx- n 1) 2)))
 
-(define _prime-pi-phi
-  (let ((cache (make-hash-table #:size _prime-pi-primes-limit)))
-    (lambda (x a)
-      (cond
-        ((fx= a 0) x)
-        ((fx>= a (_prime-pi-1 (_fxsqrt x)))
-         (let ((_ (fx- (_prime-pi-1 x) a)))
-           (if (fx< _ 0) 1
-             (fx+ _ 1))))
-        (else
-         (let ((id (fx+ (fx* x 512) a)))
-           (or (hash-table-ref/default cache id #f)
-             (let* ((_ (fx- a 1)) (acc (fx- (_prime-pi-phi x _) (_prime-pi-phi (fx/ x (##sys#slot _prime-pi-primes a)) _))))
-               (hash-table-set! cache id acc)
-               acc))))))))
+(define-inline (_prime-pi-phi x a)
+  (let loop ((x x) (a a))
+    (cond
+      ((fx= a 0) x)
+      ((fx>= a (_prime-pi-1 (_fxsqrt x)))
+       (let ((_ (fx- (_prime-pi-1 x) a)))
+         (if (fx< _ 0) 1
+           (fx+ _ 1))))
+      (else
+       (let ((id (fx+ (fx* x 512) a)))
+         (or (hash-table-ref/default _prime-pi-cache id #f)
+           (let* ((_ (fx- a 1)) (acc (fx- (loop x _) (loop (fx/ x (##sys#slot _prime-pi-primes a)) _))))
+             (hash-table-set! _prime-pi-cache id acc)
+             acc)))))))
 
 (define-inline (_prime-pi-2 x)
   (let ((a (_prime-pi-1 (fxnth-root x 4)))
